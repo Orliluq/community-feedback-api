@@ -1,0 +1,68 @@
+flowchart TD
+    CLIENT["API CLIENT<br/>HTTP Consumer / Swagger UI"]
+    REQ["HTTP REQUEST<br/>JSON payload & path params"]
+    APP["FASTAPI APPLICATION<br/>app/main.py (lifespan -> Base.metadata.create_all)"]
+    ROUTER["FEEDBACK ROUTER<br/>app/routes/feedback.py"]
+
+    OP1["POST /feedback<br/>Crear comentario"]
+    OP2["GET /feedback<br/>Listar comentarios"]
+    OP3["GET /feedback/{id}<br/>Consultar comentario"]
+    OP4["PATCH /feedback/{id}<br/>Actualizar estado"]
+
+    PYD["PYDANTIC VALIDATION<br/>app/schemas.py<br/>FeedbackCreate | FeedbackUpdate | CategoryEnum | StatusEnum"]
+    ORM["SQLALCHEMY ORM<br/>app/models.py & app/database.py<br/>Feedback model | get_db() SessionLocal"]
+    DB[("SQLITE DATABASE<br/>./feedback.db")]
+    RESP["JSON RESPONSE<br/>FeedbackResponse / HTTP Status"]
+
+    R201["201 Created"]
+    R200["200 OK"]
+    R404["404 Not Found"]
+    R422["422 Unprocessable Entity"]
+
+    TEST_RUN["Pytest Runner<br/>tests/test_feedback.py (14 tests)"]
+    TEST_CLIENT["TestClient + override_get_db<br/>tests/conftest.py"]
+    TEST_DB[("Temporary SQLite DB<br/>tempfile.mkstemp(.db)<br/>Isolated from feedback.db")]
+
+    CLIENT --> REQ
+    REQ --> APP
+    APP --> ROUTER
+
+    ROUTER --> OP1
+    ROUTER --> OP2
+    ROUTER --> OP3
+    ROUTER --> OP4
+
+    OP1 --> PYD
+    OP2 --> ORM
+    OP3 --> PYD
+    OP4 --> PYD
+
+    PYD -->|"Valid input"| ORM
+    PYD -.->|"Invalid payload / ID format"| R422
+    ORM --> DB
+    DB --> ORM
+    ORM -->|"Created"| R201
+    ORM -->|"Found / Listed / Updated"| R200
+    ORM -.->|"ID not found"| R404
+
+    R201 --> RESP
+    R200 --> RESP
+    R404 --> RESP
+    R422 --> RESP
+    RESP --> CLIENT
+
+    TEST_RUN --> TEST_CLIENT
+    TEST_CLIENT -->|"Overrides get_db"| APP
+    TEST_CLIENT --> TEST_DB
+
+    classDef navy fill:#172B43,stroke:#40CFC3,stroke-width:2px,color:#FFFFFF
+    classDef op fill:#1F3A56,stroke:#40CFC3,stroke-width:1.5px,color:#F5F5DC
+    classDef ok fill:#133D3B,stroke:#40CFC3,stroke-width:2px,color:#FFFFFF
+    classDef err fill:#3B232B,stroke:#FF8066,stroke-width:2px,color:#FFFFFF
+    classDef testNode fill:#1C3147,stroke:#F5F5DC,stroke-dasharray:5 3,stroke-width:1.5px,color:#F5F5DC
+
+    class CLIENT,REQ,APP,ROUTER,PYD,ORM,DB,RESP navy
+    class OP1,OP2,OP3,OP4 op
+    class R200,R201 ok
+    class R404,R422 err
+    class TEST_RUN,TEST_CLIENT,TEST_DB testNode

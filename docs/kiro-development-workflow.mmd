@@ -1,0 +1,31 @@
+flowchart TD
+    S1["STAGE 1: DEVELOPER / IDEA<br/>Define problem, goal, and core API features"]
+    S2["STAGE 2: SPECS (Requirements-First)<br/>requirements.md | design.md | tasks.md"]
+    S3["STAGE 3: STEERING<br/>.kiro/steering/project-standards.md<br/>Tech & Architecture | Code Style | Security | Testing"]
+    S4["STAGE 4: IMPLEMENTATION<br/>FastAPI app | SQLAlchemy models | Pydantic schemas<br/>Database layer | API routes | Pytest tests"]
+    S5["STAGE 5: AGENT HOOK<br/>.kiro/hooks/run-tests-after-spec-task.json<br/>PostTaskExec -> python -m pytest -q -> Return results to agent<br/>(Configured; automatic execution pending verification)"]
+    S6{"STAGE 6: TESTING<br/>Hook reports test outcome to agent<br/>(Never alters code to hide errors)"}
+    PASS["PASS<br/>14/14 tests passed -> Human review -><br/>Approve changes -> Git commit -> GitHub push"]
+    FAIL["FAIL<br/>Show errors -> Investigate failure -><br/>Create fix task -> Review -> Re-run tests"]
+    S7["STAGE 7: DELIVERY<br/>github.com/Orliluq/community-feedback-api<br/>14 integration tests passed | FastAPI + SQLite<br/>Kiro Specs | Steering | Hook config | Public repo"]
+
+    S1 --> S2
+    S2 --> S4
+    S3 -.->|"Persistent context & standards"| S2
+    S3 -.->|"Guides implementation"| S4
+    S4 --> S5
+    S5 --> S6
+    S6 -->|"PASS"| PASS
+    S6 -->|"FAIL"| FAIL
+    FAIL -.->|"Fix task & re-verify"| S4
+    PASS --> S7
+
+    classDef navy fill:#172B43,stroke:#40CFC3,stroke-width:2px,color:#FFFFFF
+    classDef teal fill:#1D3B58,stroke:#40CFC3,stroke-width:2px,color:#F5F5DC
+    classDef coral fill:#3B232B,stroke:#FF8066,stroke-width:2px,color:#FFFFFF
+    classDef passNode fill:#133D3B,stroke:#40CFC3,stroke-width:2px,color:#FFFFFF
+
+    class S1,S2,S3,S4 navy
+    class S5,S6 teal
+    class FAIL coral
+    class PASS,S7 passNode

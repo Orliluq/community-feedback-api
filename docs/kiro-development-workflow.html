@@ -1,0 +1,2274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Community Feedback API — Visual Project Workflows</title>
+  <style>
+    :root {
+      /* Official Kiro IDE Color Palette */
+      --kiro-canvas: #000000;
+      --kiro-bg: #0B090E;
+      --kiro-surface: #19161D;
+      --kiro-elevated: #211D25;
+      --kiro-border: #352F3D;
+      --kiro-purple: #9046FF;
+      --kiro-purple-light: #C6A0FF;
+      --kiro-purple-pale: #C084FC;
+      --kiro-purple-soft: rgba(144, 70, 255, 0.16);
+      --kiro-purple-glow: rgba(144, 70, 255, 0.45);
+      --kiro-ink: #FAFAFA;
+      --kiro-ink-secondary: #C1BEC6;
+      --kiro-ink-muted: #A1A1AA;
+
+      /* Semantic Status Accents */
+      --kiro-pass: #34D399;
+      --kiro-pass-soft: rgba(52, 211, 153, 0.14);
+      --kiro-warn: #FB7185;
+      --kiro-warn-soft: rgba(251, 113, 133, 0.14);
+      --kiro-warn-glow: rgba(251, 113, 133, 0.42);
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 14px 34px rgba(0, 0, 0, 0.55);
+      --transition: 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background:
+        radial-gradient(circle at 14% 8%, rgba(144, 70, 255, 0.18), transparent 38%),
+        radial-gradient(circle at 86% 16%, rgba(192, 132, 252, 0.12), transparent 34%),
+        linear-gradient(165deg, var(--kiro-canvas) 0%, var(--kiro-bg) 50%, #131018 100%);
+      color: var(--kiro-ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    code, pre, .mono {
+      font-family: var(--font-mono);
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: clamp(12px, 2.5vw, 24px) clamp(12px, 2.5vw, 24px) 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Header */
+    .topbar {
+      background: rgba(25, 22, 29, 0.92);
+      border: 1px solid var(--kiro-border);
+      border-radius: var(--radius-lg);
+      padding: clamp(16px, 2.5vw, 22px) clamp(16px, 2.5vw, 24px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+      flex: 1 1 320px;
+    }
+
+    .brand-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--kiro-purple-light);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: var(--kiro-purple);
+      box-shadow: 0 0 12px var(--kiro-purple);
+      animation: pulseDot 2s ease-in-out infinite;
+    }
+
+    .brand h1 {
+      font-size: clamp(1.25rem, 2.4vw, 1.9rem);
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      color: var(--kiro-ink);
+    }
+
+    .brand p {
+      font-size: 0.92rem;
+      color: var(--kiro-ink-secondary);
+      max-width: 680px;
+    }
+
+    .repo-pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .metric-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      background: var(--kiro-elevated);
+      border: 1px solid var(--kiro-border);
+      color: var(--kiro-ink-secondary);
+      max-width: 100%;
+    }
+
+    .metric-pill.pass {
+      border-color: rgba(52, 211, 153, 0.45);
+      color: var(--kiro-pass);
+      background: var(--kiro-pass-soft);
+    }
+
+    .metric-pill.pending {
+      border-color: rgba(251, 113, 133, 0.45);
+      color: var(--kiro-warn);
+      background: var(--kiro-warn-soft);
+    }
+
+    /* Controls Bar */
+    .control-bar {
+      background: rgba(25, 22, 29, 0.9);
+      border: 1px solid var(--kiro-border);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .view-switcher {
+      display: inline-flex;
+      background: var(--kiro-canvas);
+      border: 1px solid var(--kiro-border);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .view-btn {
+      border: none;
+      background: transparent;
+      color: var(--kiro-ink-muted);
+      font-family: var(--font-sans);
+      font-size: 0.87rem;
+      font-weight: 600;
+      padding: 9px 15px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+    }
+
+    .view-btn:hover {
+      color: var(--kiro-ink);
+    }
+
+    .view-btn.active {
+      background: linear-gradient(135deg, var(--kiro-purple), #7A2EF6);
+      color: var(--kiro-ink);
+      box-shadow: 0 4px 16px var(--kiro-purple-glow);
+    }
+
+    .playback-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ctrl-btn {
+      border: 1px solid var(--kiro-border);
+      background: var(--kiro-elevated);
+      color: var(--kiro-ink);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 8px 13px;
+      min-height: 40px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .ctrl-btn:hover:not(:disabled) {
+      border-color: var(--kiro-purple-light);
+      transform: translateY(-1px);
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .ctrl-btn.primary {
+      background: var(--kiro-purple);
+      color: var(--kiro-ink);
+      border-color: var(--kiro-purple);
+    }
+
+    .ctrl-btn.primary:hover:not(:disabled) {
+      background: #A05FFF;
+      border-color: var(--kiro-purple-light);
+    }
+
+    .ctrl-btn.warn {
+      border-color: rgba(251, 113, 133, 0.48);
+      color: var(--kiro-warn);
+    }
+
+    .ctrl-btn.warn.is-playing {
+      background: var(--kiro-warn);
+      color: var(--kiro-canvas);
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 200px;
+      flex: 1 1 220px;
+      max-width: 360px;
+    }
+
+    .progress-label {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--kiro-ink-secondary);
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 8px;
+      background: var(--kiro-canvas);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--kiro-border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--kiro-purple), var(--kiro-purple-light));
+      border-radius: 999px;
+      transition: width 320ms ease;
+    }
+
+    /* Step Pills Strip */
+    .step-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scrollbar-width: thin;
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-type: x proximity;
+    }
+
+    .step-pill {
+      flex: 0 0 auto;
+      scroll-snap-align: start;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      min-height: 38px;
+      border-radius: 999px;
+      background: var(--kiro-surface);
+      border: 1px solid var(--kiro-border);
+      color: var(--kiro-ink-muted);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .step-pill .num {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--kiro-canvas);
+      color: var(--kiro-ink-secondary);
+    }
+
+    .step-pill.visited {
+      border-color: rgba(198, 160, 255, 0.45);
+      color: var(--kiro-ink);
+    }
+
+    .step-pill.visited .num {
+      background: var(--kiro-purple-soft);
+      color: var(--kiro-purple-light);
+    }
+
+    .step-pill.active {
+      border-color: var(--kiro-purple);
+      background: var(--kiro-purple-soft);
+      color: var(--kiro-ink);
+      box-shadow: 0 0 18px rgba(144, 70, 255, 0.3);
+    }
+
+    .step-pill.active .num {
+      background: var(--kiro-purple);
+      color: var(--kiro-ink);
+      font-weight: 700;
+    }
+
+    /* Main Workspace Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    /* Diagram Canvas */
+    .canvas-panel {
+      position: relative;
+      background: rgba(16, 13, 21, 0.94);
+      border: 1px solid var(--kiro-border);
+      border-radius: var(--radius-lg);
+      padding: clamp(14px, 2.5vw, 24px);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .canvas-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(198, 160, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(198, 160, 255, 0.04) 1px, transparent 1px);
+      background-size: 28px 28px;
+      pointer-events: none;
+    }
+
+    .canvas-header {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .canvas-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--kiro-ink);
+    }
+
+    .canvas-subtitle {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--kiro-purple-light);
+      overflow-wrap: anywhere;
+    }
+
+    .diagram-stage {
+      position: relative;
+      z-index: 2;
+      min-height: 540px;
+    }
+
+    .edge-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      overflow: visible;
+    }
+
+    .edge-path {
+      fill: none;
+      stroke: rgba(193, 190, 198, 0.28);
+      stroke-width: 2.2;
+      stroke-dasharray: 7 6;
+      animation: flowDash 18s linear infinite;
+      transition: stroke 260ms ease, stroke-width 260ms ease, opacity 260ms ease;
+    }
+
+    .edge-path.dashed-secondary {
+      stroke-dasharray: 4 6;
+      stroke: rgba(193, 190, 198, 0.22);
+    }
+
+    .edge-path.coral-edge {
+      stroke: rgba(251, 113, 133, 0.45);
+    }
+
+    .edge-path.active {
+      stroke: var(--kiro-purple-light);
+      stroke-width: 3.2;
+      filter: drop-shadow(0 0 6px var(--kiro-purple-glow));
+    }
+
+    .edge-path.coral-edge.active {
+      stroke: var(--kiro-warn);
+      filter: drop-shadow(0 0 6px var(--kiro-warn-glow));
+    }
+
+    .edge-path.visited {
+      stroke: rgba(144, 70, 255, 0.72);
+    }
+
+    .edge-label-bg {
+      fill: var(--kiro-canvas);
+      stroke: var(--kiro-border);
+      stroke-width: 1;
+    }
+
+    .edge-label-text {
+      fill: var(--kiro-ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-anchor: middle;
+      dominant-baseline: middle;
+    }
+
+    .travel-dot {
+      fill: var(--kiro-purple-light);
+      filter: drop-shadow(0 0 8px var(--kiro-purple));
+      opacity: 0;
+    }
+
+    .travel-dot.coral {
+      fill: var(--kiro-warn);
+      filter: drop-shadow(0 0 8px var(--kiro-warn));
+    }
+
+    /* Kiro Grid Layout */
+    .kiro-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 28px;
+      align-items: stretch;
+    }
+
+    .span-2 {
+      grid-column: 1 / -1;
+    }
+
+    /* API Runtime Grid Layout */
+    .api-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(220px, 0.95fr);
+      gap: 22px 28px;
+      align-items: start;
+    }
+
+    .api-main-column,
+    .api-side-column {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    /* Node Cards */
+    .node-card {
+      position: relative;
+      width: 100%;
+      min-width: 0;
+      text-align: left;
+      background: linear-gradient(155deg, rgba(33, 29, 37, 0.96), rgba(25, 22, 29, 0.98));
+      border: 1.5px solid var(--kiro-border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      color: var(--kiro-ink);
+      cursor: pointer;
+      transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition), background var(--transition);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .node-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--kiro-purple-light);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(198, 160, 255, 0.35);
+    }
+
+    .node-card:focus-visible {
+      outline: 2px solid var(--kiro-purple-light);
+      outline-offset: 2px;
+    }
+
+    .node-card.visited {
+      border-color: rgba(144, 70, 255, 0.55);
+    }
+
+    .node-card.active {
+      border-color: var(--kiro-purple);
+      background: linear-gradient(155deg, rgba(44, 33, 62, 0.98), rgba(25, 22, 29, 0.98));
+      box-shadow: 0 0 0 3px rgba(144, 70, 255, 0.28), 0 14px 32px rgba(0, 0, 0, 0.65);
+      animation: nodePulse 2s ease-in-out infinite;
+    }
+
+    .node-card.coral-theme {
+      border-color: rgba(251, 113, 133, 0.45);
+    }
+
+    .node-card.coral-theme.active,
+    .node-card.coral-theme:hover {
+      border-color: var(--kiro-warn);
+      box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.25), 0 14px 32px rgba(0, 0, 0, 0.65);
+    }
+
+    .node-card.isolated-theme {
+      border-style: dashed;
+      border-color: rgba(198, 160, 255, 0.45);
+      background: linear-gradient(155deg, rgba(31, 26, 40, 0.94), rgba(16, 13, 21, 0.96));
+    }
+
+    .node-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .node-stage {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--kiro-purple-light);
+      overflow-wrap: anywhere;
+    }
+
+    .node-card.coral-theme .node-stage {
+      color: var(--kiro-warn);
+    }
+
+    .node-badge {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(198, 160, 255, 0.1);
+      color: var(--kiro-ink-secondary);
+      border: 1px solid var(--kiro-border);
+    }
+
+    .node-badge.pending {
+      background: var(--kiro-warn-soft);
+      color: var(--kiro-warn);
+      border-color: rgba(251, 113, 133, 0.45);
+    }
+
+    .node-badge.pass {
+      background: var(--kiro-pass-soft);
+      color: var(--kiro-pass);
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+
+    .node-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--kiro-ink);
+      overflow-wrap: anywhere;
+    }
+
+    .node-desc {
+      font-size: 0.82rem;
+      color: var(--kiro-ink-secondary);
+      overflow-wrap: anywhere;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .mini-tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--kiro-canvas);
+      border: 1px solid var(--kiro-border);
+      color: var(--kiro-ink-secondary);
+      overflow-wrap: anywhere;
+    }
+
+    .mini-tag.ok {
+      color: var(--kiro-pass);
+      border-color: rgba(52, 211, 153, 0.42);
+    }
+
+    .mini-tag.err {
+      color: var(--kiro-warn);
+      border-color: rgba(251, 113, 133, 0.42);
+    }
+
+    /* Interactive Endpoint Selector inside Router Node / Detail */
+    .op-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .op-chip {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: var(--kiro-canvas);
+      border: 1px solid rgba(144, 70, 255, 0.35);
+      color: var(--kiro-ink-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .op-chip strong {
+      color: var(--kiro-purple-light);
+      font-size: 0.72rem;
+    }
+
+    /* Testing Split Grid inside Diagram */
+    .branch-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    /* Floating Hover Tooltip */
+    .hover-tooltip {
+      position: fixed;
+      z-index: 50;
+      max-width: 290px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(11, 9, 14, 0.97);
+      border: 1px solid var(--kiro-purple-light);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+
+    .hover-tooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hover-tooltip .tt-title {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--kiro-purple-light);
+      margin-bottom: 4px;
+    }
+
+    .hover-tooltip .tt-body {
+      font-size: 0.8rem;
+      color: var(--kiro-ink-secondary);
+      line-height: 1.4;
+    }
+
+    /* Detail Inspector Panel */
+    .detail-panel {
+      background: rgba(25, 22, 29, 0.94);
+      border: 1px solid var(--kiro-border);
+      border-radius: var(--radius-lg);
+      padding: clamp(16px, 2.5vw, 22px);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: sticky;
+      top: 18px;
+      min-width: 0;
+    }
+
+    .detail-eyebrow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--kiro-purple-light);
+    }
+
+    .detail-title {
+      font-size: clamp(1.1rem, 2vw, 1.28rem);
+      font-weight: 750;
+      color: var(--kiro-ink);
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+
+    .detail-summary {
+      font-size: 0.92rem;
+      color: var(--kiro-ink-secondary);
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+
+    .detail-block {
+      background: rgba(11, 9, 14, 0.85);
+      border: 1px solid var(--kiro-border);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .detail-block h3 {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--kiro-purple-light);
+    }
+
+    .detail-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .detail-list li {
+      position: relative;
+      padding-left: 16px;
+      font-size: 0.86rem;
+      color: var(--kiro-ink-secondary);
+      overflow-wrap: anywhere;
+    }
+
+    .detail-list li::before {
+      content: "→";
+      position: absolute;
+      left: 0;
+      color: var(--kiro-purple-light);
+      font-family: var(--font-mono);
+    }
+
+    .code-box {
+      background: var(--kiro-canvas);
+      border: 1px solid var(--kiro-border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--kiro-ink-secondary);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-width: 100%;
+    }
+
+    .callout {
+      border-radius: var(--radius-sm);
+      padding: 11px 13px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      border-left: 3px solid var(--kiro-warn);
+      background: var(--kiro-warn-soft);
+      color: var(--kiro-ink);
+      overflow-wrap: anywhere;
+    }
+
+    .callout.teal {
+      border-left-color: var(--kiro-pass);
+      background: var(--kiro-pass-soft);
+    }
+
+    .sub-toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .sub-toggle {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      padding: 7px 11px;
+      min-height: 36px;
+      border-radius: 7px;
+      border: 1px solid var(--kiro-border);
+      background: var(--kiro-elevated);
+      color: var(--kiro-ink-secondary);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .sub-toggle.active {
+      background: var(--kiro-purple);
+      color: var(--kiro-ink);
+      border-color: var(--kiro-purple-light);
+      font-weight: 700;
+    }
+
+    .sub-toggle.coral.active {
+      background: var(--kiro-warn);
+      color: var(--kiro-canvas);
+      border-color: var(--kiro-warn);
+    }
+
+    .repo-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--kiro-purple-light);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      text-decoration: none;
+      border-bottom: 1px dashed rgba(198, 160, 255, 0.55);
+      width: fit-content;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+
+    .repo-link:hover {
+      color: var(--kiro-ink);
+      border-bottom-color: var(--kiro-ink);
+    }
+
+    /* Footer */
+    .site-footer {
+      background: rgba(25, 22, 29, 0.86);
+      border: 1px solid var(--kiro-border);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.82rem;
+      color: var(--kiro-ink-muted);
+      box-shadow: var(--shadow-card);
+    }
+
+    .footer-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .footer-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--kiro-border);
+      color: var(--kiro-ink-secondary);
+    }
+
+    .footer-author strong {
+      color: var(--kiro-purple-light);
+      font-weight: 700;
+    }
+
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--kiro-border);
+      background: var(--kiro-elevated);
+      color: var(--kiro-ink-secondary);
+    }
+
+    /* Animations */
+    @keyframes flowDash {
+      from { stroke-dashoffset: 260; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.28); opacity: 0.7; }
+    }
+
+    @keyframes nodePulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(144, 70, 255, 0.25), 0 14px 32px rgba(0, 0, 0, 0.65); }
+      50% { box-shadow: 0 0 0 6px rgba(198, 160, 255, 0.35), 0 16px 36px rgba(0, 0, 0, 0.75); }
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1080px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .detail-panel {
+        position: static;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .control-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .view-switcher {
+        width: 100%;
+      }
+
+      .view-btn {
+        flex: 1 1 0;
+        justify-content: center;
+      }
+
+      .progress-wrap {
+        max-width: none;
+        width: 100%;
+      }
+
+      .api-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .kiro-grid,
+      .branch-pair,
+      .op-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .diagram-stage {
+        min-height: auto;
+      }
+
+      .playback-controls {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+      }
+
+      .ctrl-btn {
+        min-height: 44px;
+        padding: 8px 10px;
+        font-size: 0.8rem;
+      }
+
+      .view-btn {
+        font-size: 0.8rem;
+        padding: 8px 10px;
+        min-height: 44px;
+      }
+
+      .footer-top,
+      .footer-bottom {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .playback-controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .view-switcher {
+        flex-direction: column;
+      }
+    }
+
+    @media (hover: none) {
+      .hover-tooltip {
+        display: none !important;
+      }
+
+      .shortcuts-hint {
+        display: none;
+      }
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
+
+      .edge-path {
+        animation: none !important;
+      }
+
+      .travel-dot {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-eyebrow">
+          <span class="status-dot" aria-hidden="true"></span>
+          Community Feedback API · Interactive Architecture &amp; Workflow
+        </span>
+        <h1>Visual Project Workflows</h1>
+        <p>Explora paso a paso cómo se construyó el proyecto con Kiro (Specs, Steering, Hooks y Pytest) y cómo procesa solicitudes HTTP en tiempo de ejecución.</p>
+      </div>
+      <div class="repo-pill-group">
+        <span class="metric-pill pass">14 / 14 Pytest Passed</span>
+        <span class="metric-pill">FastAPI + SQLAlchemy + SQLite</span>
+        <span class="metric-pill pending">Hook: Pendiente de verificación automática</span>
+      </div>
+    </header>
+
+    <section class="control-bar" aria-label="Controles de visualización y reproducción">
+      <div class="view-switcher" role="tablist" aria-label="Seleccionar diagrama">
+        <button id="btnViewKiro" class="view-btn active" role="tab" aria-selected="true" data-view="kiro">
+          <span>01</span> Kiro Development Workflow
+        </button>
+        <button id="btnViewApi" class="view-btn" role="tab" aria-selected="false" data-view="api">
+          <span>02</span> API Runtime Flow
+        </button>
+      </div>
+
+      <div class="playback-controls">
+        <button id="btnPrev" class="ctrl-btn" type="button" title="Etapa anterior (Flecha izquierda)">◀ Previous</button>
+        <button id="btnPlay" class="ctrl-btn primary" type="button" title="Reproducir flujo paso a paso (Espacio)">▶ Play</button>
+        <button id="btnPause" class="ctrl-btn warn" type="button" title="Pausar reproducción">⏸ Pause</button>
+        <button id="btnNext" class="ctrl-btn" type="button" title="Siguiente etapa (Flecha derecha)">Next ▶</button>
+        <button id="btnRestart" class="ctrl-btn" type="button" title="Reiniciar recorrido">↺ Restart</button>
+      </div>
+
+      <div class="progress-wrap" aria-label="Indicador de progreso">
+        <span id="progressText" class="progress-label">Paso 1 de 8</span>
+        <div class="progress-track" role="progressbar" aria-valuemin="1" aria-valuemax="8" aria-valuenow="1">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <nav id="stepStrip" class="step-strip" aria-label="Navegación rápida de etapas"></nav>
+
+    <main class="workspace">
+      <section class="canvas-panel" aria-label="Lienzo del diagrama interactivo">
+        <div class="canvas-header">
+          <div>
+            <h2 id="canvasTitle" class="canvas-title">Diagrama 1 — Kiro Development Workflow</h2>
+            <div id="canvasSubtitle" class="canvas-subtitle">Specs → Steering → Implementation → Agent Hook → Testing → Delivery</div>
+          </div>
+          <span class="metric-pill">Pasa el cursor o haz clic en cualquier nodo</span>
+        </div>
+
+        <div id="diagramStage" class="diagram-stage">
+          <svg id="edgeLayer" class="edge-layer" aria-hidden="true">
+            <defs>
+              <marker id="arrow-default" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+                <path d="M0,1 L7,4.5 L0,8 Z" fill="rgba(193, 190, 198, 0.5)" />
+              </marker>
+              <marker id="arrow-active" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+                <path d="M0,1 L7,4.5 L0,8 Z" fill="#C6A0FF" />
+              </marker>
+              <marker id="arrow-coral" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+                <path d="M0,1 L7,4.5 L0,8 Z" fill="#FB7185" />
+              </marker>
+            </defs>
+            <g id="edgesGroup"></g>
+            <circle id="travelDot" class="travel-dot" r="5" cx="0" cy="0" />
+          </svg>
+          <div id="nodesMount"></div>
+        </div>
+      </section>
+
+      <aside id="detailPanel" class="detail-panel" aria-live="polite"></aside>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-top">
+        <span class="shortcuts-hint">Atajos: <span class="kbd">←</span> Anterior · <span class="kbd">→</span> Siguiente · <span class="kbd">Espacio</span> Play/Pause · <span class="kbd">1</span> / <span class="kbd">2</span> Cambiar diagrama</span>
+        <span>Archivo autónomo HTML/CSS/JS vanilla · Basado en datos reales de <span class="mono">community-feedback-api</span></span>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span id="copyrightYear">2026</span> Community Feedback API · Todos los derechos reservados.</span>
+        <span class="footer-author">Desarrollado por <strong>Orli Dun</strong></span>
+      </div>
+    </footer>
+  </div>
+
+  <div id="hoverTooltip" class="hover-tooltip" role="tooltip">
+    <div id="tooltipTitle" class="tt-title"></div>
+    <div id="tooltipBody" class="tt-body"></div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      const WORKFLOWS = {
+        kiro: {
+          title: "Diagrama 1 — Kiro Development Workflow",
+          subtitle: "Requirements-First · Steering · PostTaskExec Hook · Pytest · Delivery",
+          steps: [
+            {
+              id: "k-idea",
+              stage: "STAGE 1 — DEVELOPER / IDEA",
+              title: "Developer / Idea",
+              badge: "Inicio",
+              badgeClass: "",
+              gridClass: "span-2",
+              short: "La persona define el problema, el objetivo y las funcionalidades de la API de feedback comunitario.",
+              tags: ["Problema", "Objetivo", "Alcance educativo"],
+              hoverHint: "Define qué debe resolver la API: recolectar, listar, consultar y actualizar feedback comunitario.",
+              summary: "Todo comienza cuando el desarrollador plantea el problema y define el alcance funcional de Community Feedback API: una REST API educativa con FastAPI y SQLite, sin autenticación, centrada en validación estricta y pruebas automatizadas.",
+              bullets: [
+                "Problema: recopilar y dar seguimiento estructurado a comentarios de la comunidad.",
+                "Categorías definidas: bug, idea y question.",
+                "Estados de ciclo de vida: new, triaged y resolved.",
+                "Restricción clave: mensajes entre 1 y 1000 caracteres."
+              ],
+              files: ["README.md"],
+              snippet: "Objetivo:\n- POST /feedback (201)\n- GET /feedback (200)\n- GET /feedback/{id} (200 / 404)\n- PATCH /feedback/{id} (200 / 404)",
+              callout: null
+            },
+            {
+              id: "k-specs",
+              stage: "STAGE 2 — SPECS",
+              title: "Specs (Requirements-First)",
+              badge: "Planificación",
+              badgeClass: "",
+              gridClass: "",
+              short: "Kiro organiza el trabajo en requirements.md, design.md y tasks.md antes de escribir código.",
+              tags: ["requirements.md", "design.md", "tasks.md"],
+              hoverHint: "Flujo Requirements-First almacenado en .kiro/specs/community-feedback-api/.",
+              summary: "Kiro utiliza el enfoque Requirements-First (.config.kiro) para convertir la idea en artefactos trazables antes de la implementación.",
+              bullets: [
+                "requirements.md: 6 requisitos y criterios de aceptación (1.1 a 6.5).",
+                "design.md: arquitectura en capas, modelos ORM, esquemas Pydantic y estrategia de pruebas.",
+                "tasks.md: plan granular de subtareas organizadas en olas de ejecución.",
+                "También incluye la spec document-test-execution-in-readme para documentar Pytest en README.md."
+              ],
+              files: [
+                ".kiro/specs/community-feedback-api/.config.kiro",
+                ".kiro/specs/community-feedback-api/requirements.md",
+                ".kiro/specs/community-feedback-api/design.md",
+                ".kiro/specs/community-feedback-api/tasks.md",
+                ".kiro/specs/document-test-execution-in-readme/tasks.md"
+              ],
+              snippet: '{"specId":"a7f3c8e1-9d4b-4a2c-b5e6-7f8d9c0a1b2e","workflowType":"requirements-first","specType":"feature"}',
+              callout: null
+            },
+            {
+              id: "k-steering",
+              stage: "STAGE 3 — STEERING",
+              title: "Steering (Estándares persistentes)",
+              badge: "Contexto",
+              badgeClass: "",
+              gridClass: "",
+              short: "Instrucciones persistentes desde .kiro/steering/project-standards.md que guían cada tarea.",
+              tags: ["Python 3.12", "Seguridad", "PEP 8", "Pytest"],
+              hoverHint: "Aplica reglas de stack, arquitectura, seguridad y testing con inclusion: always.",
+              summary: "El archivo .kiro/steering/project-standards.md entrega contexto permanente al agente para mantener consistencia técnica y de seguridad en todo el repositorio.",
+              bullets: [
+                "Tecnología y arquitectura: Python 3.12, FastAPI, Pydantic, SQLAlchemy, SQLite, Pytest; rutas separadas de modelos.",
+                "Convenciones de código: type hints, PEP 8, funciones pequeñas y sin dependencias innecesarias.",
+                "Seguridad: validación de entrada, ORM parametrizado, sin stack traces internos al cliente ni logging del contenido de feedback.",
+                "Estándares de pruebas: Pytest con base de datos temporal aislada verificando éxitos y errores."
+              ],
+              files: [".kiro/steering/project-standards.md"],
+              snippet: "inclusion: always\n- Python 3.12 | FastAPI | Pydantic | SQLAlchemy | SQLite | Pytest\n- ORM queries instead of raw SQL concatenation\n- Do not log the content of user feedback",
+              callout: null
+            },
+            {
+              id: "k-impl",
+              stage: "STAGE 4 — IMPLEMENTATION",
+              title: "Implementation (Componentes generados)",
+              badge: "Código + Tests",
+              badgeClass: "",
+              gridClass: "span-2",
+              short: "El agente implementa las tareas aprobadas generando la aplicación FastAPI, ORM, esquemas y pruebas.",
+              tags: ["app/main.py", "app/models.py", "app/schemas.py", "app/database.py", "app/routes/feedback.py", "tests/"],
+              hoverHint: "Módulos reales creados según design.md y project-standards.md.",
+              summary: "Siguiendo las subtareas de tasks.md y las reglas de Steering, se construye la arquitectura en capas completa y su suite de integración.",
+              bullets: [
+                "FastAPI application (app/main.py): instancia FastAPI v1.0.0, lifespan para crear tablas al iniciar y registro del router.",
+                "Database layer (app/database.py): engine SQLite (./feedback.db), SessionLocal, Base y dependencia get_db().",
+                "SQLAlchemy models (app/models.py): modelo Feedback (id, message, category, status, created_at).",
+                "Pydantic schemas (app/schemas.py): CategoryEnum, StatusEnum, FeedbackCreate, FeedbackUpdate, FeedbackResponse.",
+                "API routes (app/routes/feedback.py): POST /feedback, GET /feedback, GET /feedback/{feedback_id}, PATCH /feedback/{feedback_id}.",
+                "Pytest tests (tests/conftest.py, tests/test_feedback.py): fixtures aisladas y 14 pruebas de integración."
+              ],
+              files: [
+                "app/main.py",
+                "app/database.py",
+                "app/models.py",
+                "app/schemas.py",
+                "app/routes/feedback.py",
+                "tests/conftest.py",
+                "tests/test_feedback.py"
+              ],
+              snippet: "community-feedback-api/\n├── app/ (main.py, database.py, models.py, schemas.py, routes/feedback.py)\n└── tests/ (conftest.py, test_feedback.py)",
+              callout: null
+            },
+            {
+              id: "k-hook",
+              stage: "STAGE 5 — AGENT HOOK",
+              title: "Agent Hook (Automatización)",
+              badge: "Pendiente verificación auto",
+              badgeClass: "pending",
+              gridClass: "span-2",
+              short: "PostTaskExec → python -m pytest -q → Return test results to agent (.kiro/hooks/run-tests-after-spec-task.json).",
+              tags: ["PostTaskExec", "python -m pytest -q", "timeout: 120", "enabled: true"],
+              hoverHint: "Hook configurado; su ejecución automática en Kiro IDE todavía está pendiente de verificación.",
+              summary: "Al finalizar una tarea de spec, el hook configurado en .kiro/hooks/run-tests-after-spec-task.json define la ejecución automática de la suite de pruebas para informar el resultado al agente.",
+              bullets: [
+                "Disparador configurado: PostTaskExec.",
+                "Comando configurado: python -m pytest -q (timeout: 120s, enabled: true).",
+                "Flujo: PostTaskExec → python -m pytest -q → Return test results to agent.",
+                "Estado real: el archivo del Hook está configurado en el repositorio, pero su disparo automático todavía está pendiente de verificación en Kiro IDE."
+              ],
+              files: [".kiro/hooks/run-tests-after-spec-task.json"],
+              snippet: '{\n  "name": "Run Tests After Spec Task",\n  "trigger": "PostTaskExec",\n  "action": { "type": "command", "command": "python -m pytest -q" },\n  "timeout": 120,\n  "enabled": true\n}',
+              callout: {
+                tone: "coral",
+                text: "Estado transparente: El Hook está configurado en .kiro/hooks/run-tests-after-spec-task.json, pero su ejecución automática todavía está pendiente de verificación en vivo dentro de Kiro IDE."
+              }
+            },
+            {
+              id: "k-pass",
+              stage: "STAGE 6A — TESTING (PASS)",
+              title: "Resultado PASS",
+              badge: "14 / 14 Passed",
+              badgeClass: "pass",
+              gridClass: "",
+              short: "Pruebas exitosas → Revisión humana → Aprobación de cambios → Git commit → GitHub push.",
+              tags: ["Pruebas exitosas", "Revisión humana", "Aprobación", "Git commit", "GitHub push"],
+              hoverHint: "El Hook solo reporta PASS al agente; la aprobación, commit y push pasan por revisión humana.",
+              summary: "Cuando python -m pytest -q termina con código 0, el Hook comunica el éxito al agente para habilitar la revisión humana antes de versionar y publicar.",
+              bullets: [
+                "Pruebas exitosas: las 14 pruebas de integración pasan en base de datos temporal aislada.",
+                "Revisión humana: inspección del código, specs y documentación generada.",
+                "Aprobación de cambios: validación de cumplimiento con project-standards.md.",
+                "Git commit y GitHub push: publicación controlada hacia el repositorio remoto."
+              ],
+              files: ["tests/test_feedback.py", "tests/conftest.py"],
+              snippet: "$ python -m pytest -q\n..............\n14 passed in 0.29s (Python 3.12.10)",
+              callout: {
+                tone: "teal",
+                text: "Principio de integridad: el Hook comunica el resultado al agente; nunca modifica automáticamente el código para ocultar errores."
+              }
+            },
+            {
+              id: "k-fail",
+              stage: "STAGE 6B — TESTING (FAIL)",
+              title: "Resultado FAIL",
+              badge: "Diagnóstico",
+              badgeClass: "pending",
+              gridClass: "",
+              theme: "coral-theme",
+              short: "Mostrar errores → Investigar fallo → Crear tarea de corrección → Revisar cambios → Re-ejecutar pruebas.",
+              tags: ["Mostrar errores", "Investigar fallo", "Tarea corrección", "Re-ejecutar"],
+              hoverHint: "Ante un fallo, el Hook informa el error al agente sin alterar código automáticamente.",
+              summary: "Si pytest falla, el Hook envía la salida de error directamente al agente para iniciar un ciclo explícito y auditable de corrección.",
+              bullets: [
+                "Mostrar los errores recibidos desde pytest al agente y al desarrollador.",
+                "Investigar la causa raíz del fallo en rutas, esquemas, modelos o pruebas.",
+                "Crear una tarea de corrección enfocada y revisar los cambios propuestos.",
+                "Ejecutar nuevamente las pruebas hasta obtener PASS sin ocultar ni relajar aserciones."
+              ],
+              files: [".kiro/hooks/run-tests-after-spec-task.json", "tests/test_feedback.py"],
+              snippet: "FAIL -> Error enviado al agente\n1. Mostrar errores\n2. Investigar fallo\n3. Crear tarea de corrección\n4. Revisar cambios\n5. Ejecutar python -m pytest -q",
+              callout: {
+                tone: "coral",
+                text: "Importante: El Hook comunica el resultado al agente; NO reescribe código automáticamente ni silencia pruebas fallidas."
+              }
+            },
+            {
+              id: "k-delivery",
+              stage: "STAGE 7 — DELIVERY",
+              title: "Delivery (Repositorio público)",
+              badge: "Publicado",
+              badgeClass: "pass",
+              gridClass: "span-2",
+              short: "Proyecto publicado en GitHub con 14 pruebas pasando, FastAPI + SQLite, Specs, Steering y Hook configurado.",
+              tags: ["14 tests passed", "FastAPI REST API", "SQLite", "Kiro Specs", "Steering", "Hook config"],
+              hoverHint: "Destino final: https://github.com/Orliluq/community-feedback-api",
+              summary: "Estado actual consolidado del proyecto Community Feedback API tras completar las etapas de especificación, implementación y validación.",
+              bullets: [
+                "14 integration tests passed (verificado en Python 3.11.5 y Python 3.12.10).",
+                "FastAPI REST API con 4 endpoints (/feedback y /feedback/{feedback_id}).",
+                "SQLite database (./feedback.db en desarrollo y BD temporal en pruebas).",
+                "Kiro Specs (.kiro/specs/), Steering (.kiro/steering/project-standards.md) y Hook configuration (.kiro/hooks/run-tests-after-spec-task.json).",
+                "Public GitHub repository: https://github.com/Orliluq/community-feedback-api."
+              ],
+              files: ["README.md", "requirements.txt", "feedback.db"],
+              repoUrl: "https://github.com/Orliluq/community-feedback-api",
+              snippet: "Repository: https://github.com/Orliluq/community-feedback-api\nTests: 14 integration tests passed\nStack: Python 3.12 + FastAPI + SQLAlchemy + SQLite + Pydantic + Pytest",
+              callout: null
+            }
+          ],
+          edges: [
+            { from: "k-idea", to: "k-specs", label: "Requirements-First" },
+            { from: "k-idea", to: "k-steering", label: "Estándares" },
+            { from: "k-specs", to: "k-impl", label: "Subtareas" },
+            { from: "k-steering", to: "k-impl", label: "Reglas", dashed: true },
+            { from: "k-impl", to: "k-hook", label: "PostTaskExec" },
+            { from: "k-hook", to: "k-pass", label: "PASS" },
+            { from: "k-hook", to: "k-fail", label: "FAIL", coral: true },
+            { from: "k-pass", to: "k-delivery", label: "Commit & Push" }
+          ]
+        },
+
+        api: {
+          title: "Diagrama 2 — API Runtime Flow",
+          subtitle: "HTTP Request → FastAPI → Router → Pydantic → SQLAlchemy → SQLite → JSON Response",
+          steps: [
+            {
+              id: "a-client",
+              stage: "CAPA 1 — CLIENTE",
+              title: "API Client",
+              badge: "Consumidor HTTP",
+              badgeClass: "",
+              column: "main",
+              short: "Cliente HTTP, navegador en /docs (Swagger UI) o herramienta CLI que consume la API.",
+              tags: ["http://localhost:8000", "/docs", "application/json"],
+              hoverHint: "Inicia la interacción enviando peticiones REST hacia los endpoints de /feedback.",
+              summary: "El cliente HTTP envía solicitudes REST al servidor Uvicorn (uvicorn app.main:app --reload) y recibe respuestas JSON estructuradas.",
+              bullets: [
+                "Interfaz interactiva disponible en http://localhost:8000/docs.",
+                "Sin autenticación ni autorización (fuera de alcance en este proyecto educativo).",
+                "Consume o envía cuerpos JSON para crear comentarios o actualizar su estado."
+              ],
+              files: ["README.md"],
+              snippet: 'curl -X POST http://localhost:8000/feedback \\\n  -H "Content-Type: application/json" \\\n  -d \'{"message": "Great feature!", "category": "idea"}\'',
+              callout: null
+            },
+            {
+              id: "a-request",
+              stage: "CAPA 2 — TRANSPORTE",
+              title: "HTTP Request",
+              badge: "POST / GET / PATCH",
+              badgeClass: "",
+              column: "main",
+              short: "Solicitud HTTP con método, ruta, parámetros de ruta (feedback_id) y cuerpo JSON.",
+              tags: ["POST /feedback", "GET /feedback", "GET /feedback/{id}", "PATCH /feedback/{id}"],
+              hoverHint: "Transporta el método HTTP, path parameter y payload JSON hacia FastAPI.",
+              summary: "Cada petición HTTP llega con el método y la ruta correspondiente para una de las cuatro operaciones expuestas por la API.",
+              bullets: [
+                "POST /feedback: crear comentario (body JSON con message y category).",
+                "GET /feedback: listar todos los comentarios.",
+                "GET /feedback/{id}: consultar comentario específico por ID entero.",
+                "PATCH /feedback/{id}: actualizar estado (body JSON con status)."
+              ],
+              files: ["app/routes/feedback.py"],
+              snippet: "POST   /feedback\nGET    /feedback\nGET    /feedback/{feedback_id}\nPATCH  /feedback/{feedback_id}",
+              callout: null
+            },
+            {
+              id: "a-fastapi",
+              stage: "CAPA 3 — APLICACIÓN",
+              title: "FastAPI Application",
+              badge: "app/main.py",
+              badgeClass: "",
+              column: "main",
+              short: "Instancia FastAPI con gestor lifespan que crea las tablas en startup y enruta hacia feedback.router.",
+              tags: ["FastAPI v1.0.0", "lifespan", "include_router"],
+              hoverHint: "Punto de entrada de la API que inicializa el esquema SQLite al arrancar.",
+              summary: "En app/main.py se configura la instancia principal de FastAPI, el ciclo de vida lifespan (Base.metadata.create_all) y el registro de rutas.",
+              bullets: [
+                "Ejecuta Base.metadata.create_all(bind=engine) durante el inicio de la aplicación.",
+                "Registra el router de feedback mediante app.include_router(feedback.router).",
+                "Maneja errores internos no controlados sin exponer stack traces al cliente."
+              ],
+              files: ["app/main.py"],
+              snippet: "@asynccontextmanager\nasync def lifespan(app: FastAPI):\n    Base.metadata.create_all(bind=engine)\n    yield",
+              callout: null
+            },
+            {
+              id: "a-router",
+              stage: "CAPA 4 — ENRUTAMIENTO",
+              title: "Feedback Router",
+              badge: "4 Operaciones",
+              badgeClass: "",
+              column: "main",
+              isRouter: true,
+              short: "Despacha POST, GET lista, GET por ID y PATCH e inyecta la sesión de base de datos con Depends(get_db).",
+              tags: ["APIRouter", "Depends(get_db)", "HTTPException 404"],
+              hoverHint: "Contiene los 4 handlers REST en app/routes/feedback.py.",
+              summary: "El router en app/routes/feedback.py conecta cada operación HTTP con la validación Pydantic y las consultas SQLAlchemy.",
+              bullets: [
+                "POST /feedback → create_feedback() devuelve 201 Created con status inicial 'new'.",
+                "GET /feedback → list_feedback() devuelve 200 OK con lista de registros (o [] si está vacía).",
+                "GET /feedback/{feedback_id} → get_feedback() devuelve 200 OK o lanza 404 Not Found.",
+                "PATCH /feedback/{feedback_id} → update_feedback_status() actualiza status y devuelve 200 OK o 404 Not Found."
+              ],
+              files: ["app/routes/feedback.py"],
+              snippet: '@router.post("/feedback", status_code=201, response_model=FeedbackResponse)\n@router.get("/feedback", response_model=List[FeedbackResponse])\n@router.get("/feedback/{feedback_id}", response_model=FeedbackResponse)\n@router.patch("/feedback/{feedback_id}", response_model=FeedbackResponse)',
+              callout: null
+            },
+            {
+              id: "a-pydantic",
+              stage: "CAPA 5 — VALIDACIÓN",
+              title: "Pydantic Validation",
+              badge: "200/201 o 422",
+              badgeClass: "",
+              column: "main",
+              short: "Valida message (1–1000 chars), CategoryEnum, StatusEnum y tipo entero de feedback_id.",
+              tags: ["FeedbackCreate", "FeedbackUpdate", "FeedbackResponse", "422 Unprocessable Entity"],
+              hoverHint: "Rechaza automáticamente entradas inválidas con HTTP 422 antes de tocar la base de datos.",
+              summary: "Los esquemas en app/schemas.py garantizan integridad de datos en la entrada y serialización ORM en la salida.",
+              bullets: [
+                "CategoryEnum: solo permite 'bug', 'idea' o 'question'.",
+                "StatusEnum: solo permite 'new', 'triaged' o 'resolved'.",
+                "FeedbackCreate: message obligatorio con min_length=1 y max_length=1000.",
+                "Cualquier campo faltante, categoría/estado inválido o ID no entero retorna HTTP 422 Unprocessable Entity."
+              ],
+              files: ["app/schemas.py"],
+              snippet: "class FeedbackCreate(BaseModel):\n    message: str = Field(..., min_length=1, max_length=1000)\n    category: CategoryEnum",
+              callout: null
+            },
+            {
+              id: "a-orm",
+              stage: "CAPA 6 — PERSISTENCIA ORM",
+              title: "SQLAlchemy ORM",
+              badge: "Sesión & Modelo",
+              badgeClass: "",
+              column: "main",
+              short: "Ejecuta consultas parametrizadas con el modelo Feedback y gestiona la sesión SessionLocal vía get_db().",
+              tags: ["Feedback", "SessionLocal", "get_db()", "ORM seguro"],
+              hoverHint: "Previene inyección SQL usando consultas ORM en lugar de concatenación SQL.",
+              summary: "El modelo Feedback en app/models.py mapea la tabla 'feedback' y get_db() en app/database.py abre y cierra la sesión en cada petición.",
+              bullets: [
+                "Columnas de Feedback: id (PK autoincrement), message (String 1000), category (String 50), status (default 'new'), created_at (UTC).",
+                "Consultas mediante db.add(), db.commit(), db.refresh() y db.query(Feedback).",
+                "Si el ID buscado en GET o PATCH no existe, el handler lanza HTTPException(status_code=404)."
+              ],
+              files: ["app/models.py", "app/database.py"],
+              snippet: "feedback = db.query(Feedback).filter(Feedback.id == feedback_id).first()\nif feedback is None:\n    raise HTTPException(status_code=404, detail=\"Feedback not found\")",
+              callout: null
+            },
+            {
+              id: "a-sqlite",
+              stage: "CAPA 7 — ALMACENAMIENTO",
+              title: "SQLite Database",
+              badge: "./feedback.db",
+              badgeClass: "",
+              column: "main",
+              short: "Base de datos SQLite local en desarrollo (check_same_thread=False) para almacenar los registros.",
+              tags: ["sqlite:///./feedback.db", "check_same_thread=False"],
+              hoverHint: "Archivo SQLite de desarrollo; las pruebas automatizadas no lo modifican.",
+              summary: "En ejecución normal de la API, SQLAlchemy persiste las entradas de feedback en el archivo SQLite ./feedback.db.",
+              bullets: [
+                "URL configurada: sqlite:///./feedback.db.",
+                "check_same_thread=False permite compatibilidad con el modelo de hilos de FastAPI.",
+                "En pruebas automatizadas, este archivo permanece intacto gracias a override_get_db."
+              ],
+              files: ["app/database.py", "feedback.db"],
+              snippet: 'SQLALCHEMY_DATABASE_URL = "sqlite:///./feedback.db"',
+              callout: null
+            },
+            {
+              id: "a-response",
+              stage: "CAPA 8 — RESPUESTA",
+              title: "JSON Response",
+              badge: "200 · 201 · 404 · 422",
+              badgeClass: "pass",
+              column: "main",
+              short: "Serializa FeedbackResponse (from_attributes=True) o retorna el código de error HTTP correspondiente.",
+              tags: ["200 OK", "201 Created", "404 Not Found", "422 Unprocessable Entity"],
+              hoverHint: "Entrega JSON tipado con id, message, category, status y created_at.",
+              summary: "FastAPI serializa los objetos SQLAlchemy a JSON mediante FeedbackResponse o devuelve respuestas claras de error HTTP.",
+              bullets: [
+                "201 Created: feedback creado correctamente por POST /feedback.",
+                "200 OK: listado completo, consulta por ID existente o actualización de estado.",
+                "404 Not Found: feedback_id inexistente en GET o PATCH.",
+                "422 Unprocessable Entity: fallo de validación Pydantic o formato de ID inválido."
+              ],
+              files: ["app/schemas.py", "app/routes/feedback.py"],
+              snippet: '{\n  "id": 1,\n  "message": "Great feature!",\n  "category": "idea",\n  "status": "new",\n  "created_at": "2026-12-10T20:00:00"\n}',
+              callout: null
+            },
+            {
+              id: "a-pytest",
+              stage: "AISLAMIENTO DE PRUEBAS",
+              title: "Pytest Isolated Test DB",
+              badge: "14 Tests · Aislada",
+              badgeClass: "pass",
+              column: "side",
+              theme: "isolated-theme",
+              short: "Pytest sobrescribe get_db() con TestClient hacia una BD SQLite temporal creada con tempfile.mkstemp.",
+              tags: ["tests/conftest.py", "TestClient", "override_get_db", "tempfile.mkstemp(.db)"],
+              hoverHint: "Garantiza que las 14 pruebas de integración jamás contaminen feedback.db.",
+              summary: "La suite en tests/test_feedback.py ejercita todo el stack HTTP → FastAPI → Pydantic → SQLAlchemy usando una base de datos temporal por sesión.",
+              bullets: [
+                "test_db (scope='session'): crea un archivo temporal .db con tempfile.mkstemp(suffix='.db') y lo limpia al finalizar.",
+                "client fixture: sobrescribe app.dependency_overrides[get_db] = override_get_db.",
+                "Cobertura: 5 pruebas de creación (POST), 2 de listado (GET), 3 de consulta por ID (GET) y 4 de actualización (PATCH)."
+              ],
+              files: ["tests/conftest.py", "tests/test_feedback.py"],
+              snippet: "app.dependency_overrides[get_db] = override_get_db\nwith TestClient(app) as test_client:\n    yield test_client",
+              callout: {
+                tone: "teal",
+                text: "Aislamiento verificado: tras ejecutar pytest, el hash de feedback.db permanece idéntico."
+              }
+            },
+            {
+              id: "a-status",
+              stage: "CATÁLOGO DE RESPUESTAS",
+              title: "Matriz HTTP y Operaciones",
+              badge: "Referencia rápida",
+              badgeClass: "",
+              column: "side",
+              short: "Resumen interactivo de códigos 200 OK, 201 Created, 404 Not Found y 422 Unprocessable Entity.",
+              tags: ["200 OK", "201 Created", "404 Not Found", "422 Unprocessable Entity"],
+              hoverHint: "Relación directa entre cada endpoint y sus códigos HTTP posibles.",
+              summary: "Cada endpoint responde con códigos HTTP estándar validados automáticamente por FastAPI y verificados en tests/test_feedback.py.",
+              bullets: [
+                "POST /feedback → 201 Created (válido) | 422 Unprocessable Entity (categoría inválida, mensaje vacío o >1000, campos faltantes).",
+                "GET /feedback → 200 OK (lista de entradas o array vacío).",
+                "GET /feedback/{id} → 200 OK (existente) | 404 Not Found (inexistente) | 422 Unprocessable Entity (ID no entero).",
+                "PATCH /feedback/{id} → 200 OK (estado válido) | 404 Not Found (inexistente) | 422 Unprocessable Entity (estado inválido o faltante)."
+              ],
+              files: ["app/routes/feedback.py", "tests/test_feedback.py"],
+              snippet: "200 OK                   -> GET /feedback, GET /feedback/{id}, PATCH /feedback/{id}\n201 Created              -> POST /feedback\n404 Not Found            -> ID no encontrado en GET/PATCH\n422 Unprocessable Entity -> Error de validación Pydantic / path param",
+              callout: null
+            }
+          ],
+          edges: [
+            { from: "a-client", to: "a-request", label: "Envía" },
+            { from: "a-request", to: "a-fastapi", label: "ASGI" },
+            { from: "a-fastapi", to: "a-router", label: "Dispatch" },
+            { from: "a-router", to: "a-pydantic", label: "Valida" },
+            { from: "a-pydantic", to: "a-orm", label: "Datos válidos" },
+            { from: "a-pydantic", to: "a-status", label: "422", coral: true, dashed: true },
+            { from: "a-orm", to: "a-sqlite", label: "SQL" },
+            { from: "a-sqlite", to: "a-response", label: "Modelo" },
+            { from: "a-pytest", to: "a-fastapi", label: "override_get_db", dashed: true }
+          ]
+        }
+      };
+
+      const ENDPOINT_PRESETS = {
+        "POST": {
+          label: "POST /feedback",
+          detail: "Crea un nuevo comentario con categoría (bug, idea, question), asigna status='new' y devuelve 201 Created o 422 si falla Pydantic.",
+          snippet: 'POST /feedback\nBody: {"message": "Great feature!", "category": "idea"}\n-> 201 Created | 422 Unprocessable Entity'
+        },
+        "GET_ALL": {
+          label: "GET /feedback",
+          detail: "Consulta db.query(Feedback).all() y retorna 200 OK con la lista de entradas existentes o una lista vacía [].",
+          snippet: "GET /feedback\n-> 200 OK [FeedbackResponse, ...]"
+        },
+        "GET_ONE": {
+          label: "GET /feedback/{id}",
+          detail: "Valida que feedback_id sea entero (422 si no lo es), busca por ID y retorna 200 OK o 404 Not Found.",
+          snippet: "GET /feedback/1\n-> 200 OK | 404 Not Found | 422 Unprocessable Entity"
+        },
+        "PATCH": {
+          label: "PATCH /feedback/{id}",
+          detail: "Valida StatusEnum (new, triaged, resolved) vía FeedbackUpdate, actualiza en SQLite y retorna 200 OK, 404 o 422.",
+          snippet: 'PATCH /feedback/1\nBody: {"status": "triaged"}\n-> 200 OK | 404 Not Found | 422 Unprocessable Entity'
+        }
+      };
+
+      const state = {
+        view: "kiro",
+        stepIndex: 0,
+        playing: false,
+        timerId: null,
+        selectedOp: "POST",
+        selectedOutcome: "PASS"
+      };
+
+      const els = {
+        btnViewKiro: document.getElementById("btnViewKiro"),
+        btnViewApi: document.getElementById("btnViewApi"),
+        btnPrev: document.getElementById("btnPrev"),
+        btnPlay: document.getElementById("btnPlay"),
+        btnPause: document.getElementById("btnPause"),
+        btnNext: document.getElementById("btnNext"),
+        btnRestart: document.getElementById("btnRestart"),
+        progressText: document.getElementById("progressText"),
+        progressFill: document.getElementById("progressFill"),
+        progressTrack: document.querySelector(".progress-track"),
+        stepStrip: document.getElementById("stepStrip"),
+        canvasTitle: document.getElementById("canvasTitle"),
+        canvasSubtitle: document.getElementById("canvasSubtitle"),
+        diagramStage: document.getElementById("diagramStage"),
+        edgeLayer: document.getElementById("edgeLayer"),
+        edgesGroup: document.getElementById("edgesGroup"),
+        travelDot: document.getElementById("travelDot"),
+        nodesMount: document.getElementById("nodesMount"),
+        detailPanel: document.getElementById("detailPanel"),
+        hoverTooltip: document.getElementById("hoverTooltip"),
+        tooltipTitle: document.getElementById("tooltipTitle"),
+        tooltipBody: document.getElementById("tooltipBody")
+      };
+
+      let nodeElements = {};
+      let edgeElements = [];
+
+      function getCurrentWorkflow() {
+        return WORKFLOWS[state.view];
+      }
+
+      function createNodeCard(step, index) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "node-card " + (step.theme || "");
+        btn.dataset.stepId = step.id;
+        btn.dataset.index = String(index);
+
+        const badgeHtml = step.badge
+          ? `<span class="node-badge ${step.badgeClass || ""}">${escapeHtml(step.badge)}</span>`
+          : "";
+
+        const tagsHtml = (step.tags || [])
+          .map((t) => {
+            let cls = "mini-tag";
+            if (t.includes("200") || t.includes("201") || t.includes("passed") || t === "Pruebas exitosas") cls += " ok";
+            if (t.includes("404") || t.includes("422") || t.includes("error")) cls += " err";
+            return `<span class="${cls}">${escapeHtml(t)}</span>`;
+          })
+          .join("");
+
+        let extraHtml = "";
+        if (step.isRouter) {
+          extraHtml = `
+            <div class="op-grid" aria-label="Operaciones disponibles">
+              <div class="op-chip"><strong>POST /feedback</strong><span>Crear comentario · 201 / 422</span></div>
+              <div class="op-chip"><strong>GET /feedback</strong><span>Listar comentarios · 200</span></div>
+              <div class="op-chip"><strong>GET /feedback/{id}</strong><span>Consultar · 200 / 404 / 422</span></div>
+              <div class="op-chip"><strong>PATCH /feedback/{id}</strong><span>Estado · 200 / 404 / 422</span></div>
+            </div>
+          `;
+        }
+
+        btn.innerHTML = `
+          <div class="node-head">
+            <span class="node-stage">${escapeHtml(step.stage)}</span>
+            ${badgeHtml}
+          </div>
+          <div class="node-title">${escapeHtml(step.title)}</div>
+          <div class="node-desc">${escapeHtml(step.short)}</div>
+          ${extraHtml}
+          <div class="tag-row">${tagsHtml}</div>
+        `;
+
+        btn.addEventListener("click", () => {
+          pausePlayback();
+          goToStep(index);
+        });
+
+        btn.addEventListener("mouseenter", (e) => showTooltip(step, e));
+        btn.addEventListener("mousemove", (e) => positionTooltip(e));
+        btn.addEventListener("mouseleave", hideTooltip);
+        btn.addEventListener("focus", () => showTooltipNearNode(step, btn));
+        btn.addEventListener("blur", hideTooltip);
+
+        return btn;
+      }
+
+      function renderDiagram() {
+        const wf = getCurrentWorkflow();
+        els.canvasTitle.textContent = wf.title;
+        els.canvasSubtitle.textContent = wf.subtitle;
+        els.nodesMount.innerHTML = "";
+        nodeElements = {};
+
+        if (state.view === "kiro") {
+          const grid = document.createElement("div");
+          grid.className = "kiro-grid";
+
+          // Build clean visual arrangement while preserving exact step indices
+          wf.steps.forEach((step, idx) => {
+            if (step.id === "k-pass") {
+              const pair = document.createElement("div");
+              pair.className = "branch-pair span-2";
+              const passNode = createNodeCard(step, idx);
+              const failStep = wf.steps[idx + 1];
+              const failNode = createNodeCard(failStep, idx + 1);
+              nodeElements[step.id] = passNode;
+              nodeElements[failStep.id] = failNode;
+              pair.appendChild(passNode);
+              pair.appendChild(failNode);
+              grid.appendChild(pair);
+              return;
+            }
+            if (step.id === "k-fail") {
+              return; // already placed inside branch-pair
+            }
+            const card = createNodeCard(step, idx);
+            if (step.gridClass) {
+              card.classList.add(step.gridClass);
+            }
+            nodeElements[step.id] = card;
+            grid.appendChild(card);
+          });
+
+          els.nodesMount.appendChild(grid);
+        } else {
+          const grid = document.createElement("div");
+          grid.className = "api-grid";
+          const mainCol = document.createElement("div");
+          mainCol.className = "api-main-column";
+          const sideCol = document.createElement("div");
+          sideCol.className = "api-side-column";
+
+          wf.steps.forEach((step, idx) => {
+            const card = createNodeCard(step, idx);
+            nodeElements[step.id] = card;
+            if (step.column === "side") {
+              sideCol.appendChild(card);
+            } else {
+              mainCol.appendChild(card);
+            }
+          });
+
+          grid.appendChild(mainCol);
+          grid.appendChild(sideCol);
+          els.nodesMount.appendChild(grid);
+        }
+
+        renderStepStrip();
+        updateActiveVisuals();
+        requestAnimationFrame(drawEdges);
+      }
+
+      function renderStepStrip() {
+        const wf = getCurrentWorkflow();
+        els.stepStrip.innerHTML = "";
+        wf.steps.forEach((step, idx) => {
+          const pill = document.createElement("button");
+          pill.type = "button";
+          pill.className = "step-pill";
+          pill.innerHTML = `<span class="num">${idx + 1}</span><span>${escapeHtml(step.title)}</span>`;
+          pill.addEventListener("click", () => {
+            pausePlayback();
+            goToStep(idx);
+          });
+          els.stepStrip.appendChild(pill);
+        });
+      }
+
+      function drawEdges() {
+        const wf = getCurrentWorkflow();
+        const stageRect = els.diagramStage.getBoundingClientRect();
+        if (stageRect.width === 0 || stageRect.height === 0) return;
+
+        els.edgeLayer.setAttribute("viewBox", `0 0 ${stageRect.width} ${stageRect.height}`);
+        els.edgesGroup.innerHTML = "";
+        edgeElements = [];
+
+        wf.edges.forEach((edge) => {
+          const fromEl = nodeElements[edge.from];
+          const toEl = nodeElements[edge.to];
+          if (!fromEl || !toEl) return;
+
+          const r1 = fromEl.getBoundingClientRect();
+          const r2 = toEl.getBoundingClientRect();
+
+          const c1x = r1.left - stageRect.left + r1.width / 2;
+          const c1y = r1.top - stageRect.top + r1.height / 2;
+          const c2x = r2.left - stageRect.left + r2.width / 2;
+          const c2y = r2.top - stageRect.top + r2.height / 2;
+
+          let x1, y1, x2, y2, d;
+          const verticalGap = r2.top - r1.bottom;
+          const horizontalGap = r2.left - r1.right;
+
+          if (verticalGap > 8) {
+            x1 = c1x;
+            y1 = r1.bottom - stageRect.top;
+            x2 = c2x;
+            y2 = r2.top - stageRect.top - 4;
+            const midY = (y1 + y2) / 2;
+            d = `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
+          } else if (r1.top - r2.bottom > 8) {
+            // Upward edge (e.g. Pytest -> FastAPI)
+            x1 = r1.left - stageRect.left;
+            y1 = c1y;
+            x2 = r2.right - stageRect.left + 4;
+            y2 = c2y;
+            const midX = (x1 + x2) / 2;
+            d = `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
+          } else if (horizontalGap > 8) {
+            x1 = r1.right - stageRect.left;
+            y1 = c1y;
+            x2 = r2.left - stageRect.left - 4;
+            y2 = c2y;
+            const midX = (x1 + x2) / 2;
+            d = `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
+          } else {
+            x1 = r1.left - stageRect.left;
+            y1 = c1y;
+            x2 = r2.right - stageRect.left + 4;
+            y2 = c2y;
+            const midX = (x1 + x2) / 2;
+            d = `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
+          }
+
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          path.setAttribute("d", d);
+          let cls = "edge-path";
+          if (edge.dashed) cls += " dashed-secondary";
+          if (edge.coral) cls += " coral-edge";
+          path.setAttribute("class", cls);
+          path.setAttribute(
+            "marker-end",
+            edge.coral ? "url(#arrow-coral)" : "url(#arrow-default)"
+          );
+          path.dataset.from = edge.from;
+          path.dataset.to = edge.to;
+
+          els.edgesGroup.appendChild(path);
+
+          if (edge.label) {
+            const len = path.getTotalLength();
+            const pt = path.getPointAtLength(len * 0.5);
+            const labelW = Math.max(46, edge.label.length * 6.8 + 14);
+            const clampedX = Math.max(
+              labelW / 2 + 4,
+              Math.min(stageRect.width - labelW / 2 - 4, pt.x)
+            );
+            const clampedY = Math.max(12, Math.min(stageRect.height - 12, pt.y));
+
+            const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            rect.setAttribute("x", String(clampedX - labelW / 2));
+            rect.setAttribute("y", String(clampedY - 10));
+            rect.setAttribute("width", String(labelW));
+            rect.setAttribute("height", "20");
+            rect.setAttribute("rx", "6");
+            rect.setAttribute("class", "edge-label-bg");
+
+            const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            text.setAttribute("x", String(clampedX));
+            text.setAttribute("y", String(clampedY));
+            text.setAttribute("class", "edge-label-text");
+            text.textContent = edge.label;
+
+            els.edgesGroup.appendChild(rect);
+            els.edgesGroup.appendChild(text);
+          }
+
+          edgeElements.push({ edge, path });
+        });
+
+        highlightEdges();
+      }
+
+      function highlightEdges() {
+        const wf = getCurrentWorkflow();
+        const activeStep = wf.steps[state.stepIndex];
+        const visitedIds = new Set(wf.steps.slice(0, state.stepIndex + 1).map((s) => s.id));
+
+        let activeIncomingPath = null;
+        let activeIncomingIsCoral = false;
+
+        edgeElements.forEach(({ edge, path }) => {
+          const isIncoming = edge.to === activeStep.id;
+          const isOutgoing = edge.from === activeStep.id;
+          const isVisited = visitedIds.has(edge.from) && visitedIds.has(edge.to);
+
+          path.classList.remove("active", "visited");
+          if (isIncoming || isOutgoing) {
+            path.classList.add("active");
+            path.setAttribute("marker-end", edge.coral ? "url(#arrow-coral)" : "url(#arrow-active)");
+            if (isIncoming) {
+              activeIncomingPath = path;
+              activeIncomingIsCoral = Boolean(edge.coral);
+            }
+          } else if (isVisited) {
+            path.classList.add("visited");
+            path.setAttribute("marker-end", edge.coral ? "url(#arrow-coral)" : "url(#arrow-active)");
+          } else {
+            path.setAttribute("marker-end", edge.coral ? "url(#arrow-coral)" : "url(#arrow-default)");
+          }
+        });
+
+        if (activeIncomingPath && !prefersReducedMotion) {
+          animateDotAlongPath(activeIncomingPath, activeIncomingIsCoral);
+        } else {
+          els.travelDot.style.opacity = "0";
+        }
+      }
+
+      let dotAnimFrame = null;
+      function animateDotAlongPath(path, isCoral) {
+        if (dotAnimFrame) cancelAnimationFrame(dotAnimFrame);
+        const total = path.getTotalLength();
+        if (!total) return;
+
+        els.travelDot.classList.toggle("coral", isCoral);
+        const duration = 680;
+        const start = performance.now();
+
+        function frame(now) {
+          const t = Math.min(1, (now - start) / duration);
+          const pt = path.getPointAtLength(total * t);
+          els.travelDot.setAttribute("cx", String(pt.x));
+          els.travelDot.setAttribute("cy", String(pt.y));
+          els.travelDot.style.opacity = t < 0.96 ? "1" : "0";
+          if (t < 1) {
+            dotAnimFrame = requestAnimationFrame(frame);
+          }
+        }
+        dotAnimFrame = requestAnimationFrame(frame);
+      }
+
+      function updateActiveVisuals() {
+        const wf = getCurrentWorkflow();
+        const total = wf.steps.length;
+        const current = wf.steps[state.stepIndex];
+
+        // Node states
+        wf.steps.forEach((step, idx) => {
+          const el = nodeElements[step.id];
+          if (!el) return;
+          el.classList.toggle("active", idx === state.stepIndex);
+          el.classList.toggle("visited", idx < state.stepIndex);
+          el.setAttribute("aria-pressed", idx === state.stepIndex ? "true" : "false");
+        });
+
+        // Strip pills
+        const pills = els.stepStrip.querySelectorAll(".step-pill");
+        pills.forEach((pill, idx) => {
+          pill.classList.toggle("active", idx === state.stepIndex);
+          pill.classList.toggle("visited", idx < state.stepIndex);
+        });
+
+        // Progress bar
+        const pct = Math.round(((state.stepIndex + 1) / total) * 100);
+        els.progressText.textContent = `Paso ${state.stepIndex + 1} de ${total} (${pct}%)`;
+        els.progressFill.style.width = `${pct}%`;
+        els.progressTrack.setAttribute("aria-valuemax", String(total));
+        els.progressTrack.setAttribute("aria-valuenow", String(state.stepIndex + 1));
+
+        // Buttons
+        els.btnPrev.disabled = state.stepIndex === 0;
+        els.btnNext.disabled = state.stepIndex === total - 1;
+        els.btnPause.classList.toggle("is-playing", state.playing);
+
+        renderDetailPanel(current, state.stepIndex, total);
+        highlightEdges();
+      }
+
+      function renderDetailPanel(step, index, total) {
+        const filesHtml = (step.files || [])
+          .map((f) => `<span class="mini-tag">${escapeHtml(f)}</span>`)
+          .join("");
+
+        const bulletsHtml = (step.bullets || [])
+          .map((b) => `<li>${escapeHtml(b)}</li>`)
+          .join("");
+
+        let interactiveExtra = "";
+        if (step.isRouter) {
+          const preset = ENDPOINT_PRESETS[state.selectedOp];
+          interactiveExtra = `
+            <div class="detail-block">
+              <h3>Inspector de operaciones</h3>
+              <div class="sub-toggle-row">
+                ${Object.keys(ENDPOINT_PRESETS)
+                  .map(
+                    (key) => `<button type="button" class="sub-toggle ${
+                      state.selectedOp === key ? "active" : ""
+                    }" data-op="${key}">${escapeHtml(ENDPOINT_PRESETS[key].label)}</button>`
+                  )
+                  .join("")}
+              </div>
+              <p class="detail-summary" style="font-size:0.84rem">${escapeHtml(preset.detail)}</p>
+              <pre class="code-box">${escapeHtml(preset.snippet)}</pre>
+            </div>
+          `;
+        }
+
+        if (step.id === "k-pass" || step.id === "k-fail") {
+          const isFail = state.selectedOutcome === "FAIL" || step.id === "k-fail";
+          interactiveExtra = `
+            <div class="detail-block">
+              <h3>Simulador de resultado del Hook</h3>
+              <div class="sub-toggle-row">
+                <button type="button" class="sub-toggle ${!isFail ? "active" : ""}" data-outcome="PASS">PASS (14/14)</button>
+                <button type="button" class="sub-toggle coral ${isFail ? "active" : ""}" data-outcome="FAIL">FAIL (Error al agente)</button>
+              </div>
+              <p class="detail-summary" style="font-size:0.84rem">${
+                isFail
+                  ? "FAIL: el Hook devuelve el traceback al agente. Se investigan causas, se crea tarea de corrección, se revisan cambios y se re-ejecutan pruebas."
+                  : "PASS: el Hook confirma 14 passed. Sigue revisión humana, aprobación de cambios, Git commit y GitHub push."
+              }</p>
+            </div>
+          `;
+        }
+
+        const calloutHtml = step.callout
+          ? `<div class="callout ${step.callout.tone === "teal" ? "teal" : ""}">${escapeHtml(step.callout.text)}</div>`
+          : "";
+
+        const repoHtml = step.repoUrl
+          ? `<a class="repo-link" href="${escapeHtml(step.repoUrl)}" target="_blank" rel="noopener noreferrer">↗ ${escapeHtml(step.repoUrl)}</a>`
+          : "";
+
+        els.detailPanel.innerHTML = `
+          <div class="detail-eyebrow">
+            <span>${escapeHtml(step.stage)}</span>
+            <span class="mono">${index + 1} / ${total}</span>
+          </div>
+          <h2 class="detail-title">${escapeHtml(step.title)}</h2>
+          <p class="detail-summary">${escapeHtml(step.summary)}</p>
+          ${calloutHtml}
+          <div class="detail-block">
+            <h3>Detalles clave</h3>
+            <ul class="detail-list">${bulletsHtml}</ul>
+          </div>
+          ${interactiveExtra}
+          <div class="detail-block">
+            <h3>Artefactos y archivos del repositorio</h3>
+            <div class="tag-row">${filesHtml}</div>
+          </div>
+          <div class="detail-block">
+            <h3>Evidencia / Comando / Contrato</h3>
+            <pre class="code-box">${escapeHtml(step.snippet || "")}</pre>
+          </div>
+          ${repoHtml}
+        `;
+
+        els.detailPanel.querySelectorAll("[data-op]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.selectedOp = btn.dataset.op;
+            renderDetailPanel(step, index, total);
+          });
+        });
+
+        els.detailPanel.querySelectorAll("[data-outcome]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.selectedOutcome = btn.dataset.outcome;
+            const targetId = state.selectedOutcome === "FAIL" ? "k-fail" : "k-pass";
+            const targetIdx = getCurrentWorkflow().steps.findIndex((s) => s.id === targetId);
+            if (targetIdx !== -1) {
+              pausePlayback();
+              goToStep(targetIdx);
+            }
+          });
+        });
+      }
+
+      function goToStep(index) {
+        const total = getCurrentWorkflow().steps.length;
+        state.stepIndex = Math.max(0, Math.min(total - 1, index));
+        updateActiveVisuals();
+      }
+
+      function startPlayback() {
+        const total = getCurrentWorkflow().steps.length;
+        if (state.stepIndex >= total - 1) {
+          state.stepIndex = 0;
+          updateActiveVisuals();
+        }
+        if (state.playing) return;
+        state.playing = true;
+        updateActiveVisuals();
+        state.timerId = setInterval(() => {
+          const len = getCurrentWorkflow().steps.length;
+          if (state.stepIndex < len - 1) {
+            state.stepIndex += 1;
+            updateActiveVisuals();
+          } else {
+            pausePlayback();
+          }
+        }, 2300);
+      }
+
+      function pausePlayback() {
+        state.playing = false;
+        if (state.timerId) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+        updateActiveVisuals();
+      }
+
+      function restartPlayback() {
+        pausePlayback();
+        state.stepIndex = 0;
+        updateActiveVisuals();
+      }
+
+      function switchView(view) {
+        if (state.view === view) return;
+        pausePlayback();
+        state.view = view;
+        state.stepIndex = 0;
+        els.btnViewKiro.classList.toggle("active", view === "kiro");
+        els.btnViewKiro.setAttribute("aria-selected", view === "kiro" ? "true" : "false");
+        els.btnViewApi.classList.toggle("active", view === "api");
+        els.btnViewApi.setAttribute("aria-selected", view === "api" ? "true" : "false");
+        renderDiagram();
+      }
+
+      function showTooltip(step, event) {
+        els.tooltipTitle.textContent = step.stage;
+        els.tooltipBody.textContent = step.hoverHint || step.short;
+        els.hoverTooltip.classList.add("visible");
+        positionTooltip(event);
+      }
+
+      function showTooltipNearNode(step, el) {
+        const rect = el.getBoundingClientRect();
+        els.tooltipTitle.textContent = step.stage;
+        els.tooltipBody.textContent = step.hoverHint || step.short;
+        els.hoverTooltip.classList.add("visible");
+        els.hoverTooltip.style.left = `${Math.min(window.innerWidth - 305, Math.max(12, rect.left))}px`;
+        els.hoverTooltip.style.top = `${Math.max(12, rect.top - 78)}px`;
+      }
+
+      function positionTooltip(event) {
+        const x = Math.min(window.innerWidth - 310, event.clientX + 16);
+        const y = Math.min(window.innerHeight - 110, event.clientY + 16);
+        els.hoverTooltip.style.left = `${Math.max(12, x)}px`;
+        els.hoverTooltip.style.top = `${Math.max(12, y)}px`;
+      }
+
+      function hideTooltip() {
+        els.hoverTooltip.classList.remove("visible");
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      // Wire events
+      els.btnViewKiro.addEventListener("click", () => switchView("kiro"));
+      els.btnViewApi.addEventListener("click", () => switchView("api"));
+      els.btnPlay.addEventListener("click", startPlayback);
+      els.btnPause.addEventListener("click", pausePlayback);
+      els.btnRestart.addEventListener("click", restartPlayback);
+      els.btnPrev.addEventListener("click", () => {
+        pausePlayback();
+        goToStep(state.stepIndex - 1);
+      });
+      els.btnNext.addEventListener("click", () => {
+        pausePlayback();
+        goToStep(state.stepIndex + 1);
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+        if (e.key === "ArrowRight") {
+          pausePlayback();
+          goToStep(state.stepIndex + 1);
+        } else if (e.key === "ArrowLeft") {
+          pausePlayback();
+          goToStep(state.stepIndex - 1);
+        } else if (e.key === " ") {
+          e.preventDefault();
+          if (state.playing) pausePlayback();
+          else startPlayback();
+        } else if (e.key === "1") {
+          switchView("kiro");
+        } else if (e.key === "2") {
+          switchView("api");
+        }
+      });
+
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(() => requestAnimationFrame(drawEdges));
+        ro.observe(els.diagramStage);
+      } else {
+        window.addEventListener("resize", () => requestAnimationFrame(drawEdges));
+      }
+      window.addEventListener("orientationchange", () => setTimeout(() => requestAnimationFrame(drawEdges), 120));
+
+      const yearEl = document.getElementById("copyrightYear");
+      if (yearEl) {
+        yearEl.textContent = String(Math.max(2026, new Date().getFullYear()));
+      }
+
+      renderDiagram();
+    })();
+  </script>
+</body>
+</html>
