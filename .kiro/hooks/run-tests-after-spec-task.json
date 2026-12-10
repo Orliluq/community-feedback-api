@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run Tests After Spec Task",
+      "trigger": "PostTaskExec",
+      "action": {
+        "type": "command",
+        "command": "python -m pytest -q"
+      },
+      "timeout": 120,
+      "enabled": true
+    }
+  ]
+}
